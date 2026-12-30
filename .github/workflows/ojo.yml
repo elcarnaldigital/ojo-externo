@@ -1,0 +1,35 @@
+# Ojo de GitHub — El Carnal Digital (tercera capa de vigilancia
+# externa, EN PRUEBA). Corre en la infraestructura de Microsoft,
+# fuera de Cloudflare y fuera de la VM de la casa.
+#
+# Reloj de GitHub = buena voluntad: el evento schedule puede
+# atrasarse bajo carga y las corridas encoladas pueden descartarse
+# (documentación de GitHub). El cron nominal es */5, pero este ojo
+# es la capa GRUESA a propósito: caza silencios largos.
+#
+# id-token: write es SOLO para pedir el JWT OIDC efímero con el que
+# el flujo firma su webhook a la casa. Este repo no guarda ninguna
+# llave ni usa GitHub Secrets.
+name: Ojo de GitHub
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ojo-github
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar el latido de los vigías y el principal
+        run: python3 ojo.py
