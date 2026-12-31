@@ -135,7 +135,8 @@ def token_oidc():
     sep = "&" if "?" in url else "?"
     req = urllib.request.Request(
         url + sep + "audience=" + AUDIENCIA,
-        headers={"Authorization": "Bearer " + tok})
+        headers={"Authorization": "Bearer " + tok,
+                 "User-Agent": "OjoGitHub-ElCarnalDigital/1.0"})
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode("utf-8")).get("value")
 
@@ -146,6 +147,15 @@ def post_aviso(receptor, token, cuerpo):
         receptor.rstrip("/") + "/aviso", data=data, method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("Authorization", "Bearer " + (token or ""))
+    # SIN este User-Agent, Cloudflare corta el POST en el borde
+    # con su error 1010 (firma de urllib) ANTES de llegar al
+    # receptor: fue la causa de que la primera corrida real
+    # (2026-12-31T00:38Z) reportara en silencio y no asentara
+    # nada — probado por discriminación contra el receptor vivo
+    # (mismo POST: sin UA → 403 «error code: 1010»; con UA →
+    # 401 del propio receptor). traer_json/traer_status ya lo
+    # traían; post_aviso era la única ruta sin él.
+    req.add_header("User-Agent", "OjoGitHub-ElCarnalDigital/1.0")
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.status, json.loads(r.read().decode("utf-8"))
